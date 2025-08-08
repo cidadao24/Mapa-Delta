@@ -1,0 +1,56 @@
+name: build-and-deploy
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Fetch NaturalEarth LowRes (Admin 0 Countries)
+        run: |
+          mkdir -p data
+          cd data
+          # Tenta baixar o arquivo principal, com fallback
+          curl -L -o ne_110m_admin_0_countries.zip https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_countries.zip || \
+          curl -L -o ne_110m_admin_0_countries.zip https://www.naturalearthdata.com/http//www.naturalearthdata.com/download/110m/cultural/ne_110m_admin_0_countries.zip
+          unzip -o ne_110m_admin_0_countries.zip -d ne_110m_admin_0_countries
+          ls -la ne_110m_admin_0_countries
+
+      - name: Build maps (generate PNGs in docs/)
+        run: |
+          python scripts/build_maps.py
+          ls -la docs
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
