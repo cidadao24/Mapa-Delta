@@ -1,32 +1,59 @@
-<!doctype html>
-<html lang="pt-br">
+<!DOCTYPE html>
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Mapa Delta — Projeções</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <title>Editor de Malha Geodésica — Mapa Delta</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-geo-projection@4"></script>
+  <script src="https://unpkg.com/d3-geo-voronoi@2"></script>
   <style>
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:2rem;line-height:1.4}
-    figure{margin:0 0 2rem 0}
-    img{max-width:100%;height:auto;display:block;border:1px solid #ddd}
-    figcaption{margin-top:.5rem;color:#444}
+    :root{color-scheme:dark;--panel:rgba(255,255,255,.96);--ink:#1f2937;--muted:#6b7280;--accent:#2563eb}
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{overflow:hidden;background:#111;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}canvas{display:block;width:100vw;height:100vh}
+    #controls{position:fixed;z-index:10;top:20px;left:20px;width:300px;max-height:calc(100vh - 40px);overflow:auto;padding:18px;background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 8px 30px #0008}
+    h1{font-size:1.18rem;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid #d1d5db}.group{margin:0 0 14px}.group label{display:block;font-size:.87rem;font-weight:700;margin-bottom:5px}.value{float:right;color:var(--muted);font-weight:400}select,input[type=range],input[type=color],button{width:100%}select{padding:8px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;color:#111}input[type=color]{height:34px;border:0;padding:0;background:transparent;cursor:pointer}small{display:block;margin-top:3px;color:var(--muted)}hr{border:0;border-top:1px solid #d1d5db;margin:16px 0}button{border:0;border-radius:6px;padding:10px 12px;background:var(--accent);color:#fff;font-weight:750;cursor:pointer}button:hover{filter:brightness(1.08)}
+    #loader,#error{position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);padding:15px 18px;border-radius:8px;background:#000c;color:#fff;text-align:center}#error{display:none;max-width:min(90vw,560px);background:#7f1d1d}
+    #toggle{display:none;position:fixed;z-index:11;top:12px;left:12px;width:auto;padding:9px 12px}
+    @media(max-width:600px){#controls{top:58px;left:12px;width:calc(100vw - 24px);max-height:calc(100vh - 72px)}#controls.collapsed{display:none}#toggle{display:block}}
   </style>
 </head>
 <body>
-  <h1>Mapa Delta — Projeções</h1>
-
-  <figure>
-    <img src="robinson.png" alt="Mapa em Projeção Robinson">
-    <figcaption>Projeção Robinson</figcaption>
-  </figure>
-
-  <figure>
-    <img src="equirectangular.png" alt="Mapa em Projeção Equirectangular (Plate Carrée)">
-    <figcaption>Projeção Equirectangular (Plate Carrée)</figcaption>
-  </figure>
-
-  <figure>
-    <img src="azimuthal.png" alt="Mapa em Projeção Lambert Azimuthal Equal Area (Polo Norte)">
-    <figcaption>Projeção Lambert Azimuthal Equal Area (Polo Norte)</figcaption>
-  </figure>
+  <button id="toggle" type="button" aria-controls="controls" aria-expanded="true">☰ Controles</button>
+  <aside id="controls">
+    <h1>Editor de Malha Geodésica</h1>
+    <div class="group"><label for="projection">Projeção</label><select id="projection"><option value="robinson">Robinson</option><option value="plateCarree">Plate Carrée (Equiretangular)</option><option value="azimuthal">Azimutal Equidistante</option><option value="lambert">Azimutal de Lambert</option><option value="berghaus">Berghaus (3 lóbulos)</option><option value="orthographic">Ortográfica (Globo)</option></select></div>
+    <div class="group"><label for="rotation">Rotação do mapa <span class="value" id="rotationValue">0°</span></label><input id="rotation" type="range" min="-180" max="180" value="0"></div>
+    <div class="group"><label for="meshRotation">Rotação da malha <span class="value" id="meshRotationValue">0°</span></label><input id="meshRotation" type="range" min="-180" max="180" value="0"><small>Gira a malha independentemente sobre o mapa.</small></div>
+    <div class="group"><label for="subdivisions">Subdivisão <span class="value" id="subdivisionsValue">3</span></label><input id="subdivisions" type="range" min="0" max="5" value="3"><small>O nível 5 pode ser mais lento em celulares.</small></div>
+    <hr>
+    <div class="group"><label for="ocean">Oceano</label><input id="ocean" type="color" value="#1e88e5"></div>
+    <div class="group"><label for="land">Continentes</label><input id="land" type="color" value="#2e7d32"></div>
+    <div class="group"><label for="coast">Bordas dos continentes</label><input id="coast" type="color" value="#00ff00"></div>
+    <div class="group"><label for="mesh">Malha geodésica</label><input id="mesh" type="color" value="#ff0000"></div>
+    <div class="group"><label for="meshWidth">Espessura da malha <span class="value" id="meshWidthValue">0.8</span></label><input id="meshWidth" type="range" min="0.1" max="5" step="0.1" value="0.8"></div>
+    <button id="download" type="button">Baixar imagem PNG</button>
+  </aside>
+  <div id="loader">Processando geometria…</div><div id="error" role="alert"></div><canvas id="map"></canvas>
+  <script>
+    const $=id=>document.getElementById(id), canvas=$("map"), ctx=canvas.getContext("2d");
+    const ui={controls:$("controls"),toggle:$("toggle"),projection:$("projection"),rotation:$("rotation"),meshRotation:$("meshRotation"),subdivisions:$("subdivisions"),ocean:$("ocean"),land:$("land"),coast:$("coast"),mesh:$("mesh"),meshWidth:$("meshWidth"),loader:$("loader"),error:$("error")};
+    const state={projection:"robinson",rotation:0,meshRotation:0,subdivisions:3,ocean:"#1e88e5",land:"#2e7d32",coast:"#00ff00",mesh:"#ff0000",meshWidth:.8};
+    let world,width,height,renderTimer,meshCache={level:-1,data:null};
+    const normalize=v=>{const n=Math.hypot(...v);return v.map(x=>x/n)}, midpoint=(a,b)=>normalize(a.map((x,i)=>(x+b[i])/2)), spherical=v=>[Math.atan2(v[1],v[0])*180/Math.PI,Math.asin(v[2])*180/Math.PI];
+    function mesh(level){if(meshCache.level===level)return meshCache.data;const t=(1+Math.sqrt(5))/2;let vertices=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(normalize),faces=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];for(let n=0;n<level;n++){const cache=new Map(),middle=(a,b)=>{const key=a<b?`${a}-${b}`:`${b}-${a}`;if(cache.has(key))return cache.get(key);const i=vertices.push(midpoint(vertices[a],vertices[b]))-1;cache.set(key,i);return i};faces=faces.flatMap(([a,b,c])=>{const x=middle(a,b),y=middle(b,c),z=middle(c,a);return[[a,x,z],[b,y,x],[c,z,y],[x,y,z]]})}const angle=Math.atan(1/t),s=Math.sin(angle),c=Math.cos(angle),points=vertices.map(([x,y,z])=>spherical([x,y*c-z*s,y*s+z*c]));const data=d3.geoVoronoi()(points).polygons();meshCache={level,data};return data}
+    function projection(rotation){let p;switch(state.projection){case"plateCarree":p=d3.geoEquirectangular().rotate([rotation,0]);break;case"azimuthal":p=d3.geoAzimuthalEquidistant().rotate([rotation,-90]).clipAngle(150);break;case"lambert":p=d3.geoAzimuthalEqualArea().rotate([rotation,-90]).clipAngle(150);break;case"berghaus":p=d3.geoBerghaus().lobes(3).rotate([rotation,-90]);break;case"orthographic":p=d3.geoOrthographic().rotate([rotation,-30]).clipAngle(90);break;default:p=d3.geoRobinson().rotate([rotation,0])}return p.fitExtent([[20,20],[width-20,height-20]],{type:"Sphere"})}
+    function resize(){width=innerWidth;height=innerHeight;const dpr=devicePixelRatio||1;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width=width+"px";canvas.style.height=height+"px";ctx.setTransform(dpr,0,0,dpr,0,0);schedule()}
+    function schedule(){clearTimeout(renderTimer);ui.loader.style.display="block";renderTimer=setTimeout(draw,20)}
+    function draw(){if(!world)return;try{ctx.clearRect(0,0,width,height);const landProjection=projection(state.rotation),meshProjection=projection(state.rotation+state.meshRotation),landPath=d3.geoPath(landProjection,ctx),meshPath=d3.geoPath(meshProjection,ctx),countries=topojson.feature(world,world.objects.countries);ctx.beginPath();landPath({type:"Sphere"});ctx.fillStyle=state.ocean;ctx.fill();ctx.beginPath();landPath(countries);ctx.fillStyle=state.land;ctx.fill();ctx.strokeStyle=state.coast;ctx.lineWidth=1.2;ctx.stroke();ctx.beginPath();meshPath(mesh(state.subdivisions));ctx.strokeStyle=state.mesh;ctx.lineWidth=state.meshWidth;ctx.stroke();ctx.beginPath();landPath({type:"Sphere"});ctx.strokeStyle="#0006";ctx.lineWidth=1;ctx.stroke();ui.loader.style.display="none"}catch(e){showError("Não foi possível desenhar o mapa: "+e.message)}}
+    function showError(message){ui.loader.style.display="none";ui.error.textContent=message;ui.error.style.display="block"}
+    function bind(id,key,parse=value=>value,label){ui[id].addEventListener("input",e=>{state[key]=parse(e.target.value);if(label)$(label).textContent=e.target.value+(key.includes("rotation")||key==="rotation"?"°":"");schedule()})}
+    bind("projection","projection");bind("rotation","rotation",Number,"rotationValue");bind("meshRotation","meshRotation",Number,"meshRotationValue");bind("subdivisions","subdivisions",Number,"subdivisionsValue");bind("ocean","ocean");bind("land","land");bind("coast","coast");bind("mesh","mesh");bind("meshWidth","meshWidth",Number,"meshWidthValue");
+    ui.toggle.addEventListener("click",()=>{const hidden=ui.controls.classList.toggle("collapsed");ui.toggle.setAttribute("aria-expanded",String(!hidden))});
+    $("download").addEventListener("click",()=>{canvas.toBlob(blob=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mapa-geodesico.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},"image/png")});
+    addEventListener("resize",()=>{clearTimeout(window.resizeDelay);window.resizeDelay=setTimeout(resize,150)});resize();
+    d3.json("https://unpkg.com/world-atlas@2/countries-110m.json").then(data=>{world=data;schedule()}).catch(()=>showError("Não foi possível carregar o mapa-múndi. Verifique sua conexão e recarregue a página."));
+  </script>
 </body>
 </html>

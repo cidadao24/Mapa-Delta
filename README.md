@@ -1,25 +1,19 @@
 # Mapa Delta
 
-Este repositório automatiza a geração de mapas com malhas geodésicas (hexágonos e pentágonos) em diferentes projeções. São geradas três imagens em alta qualidade:
+Editor interativo de malha geodésica sobre o mapa-múndi, com projeções cartográficas, rotação independente da malha, níveis de subdivisão, cores e exportação em PNG.
 
-* **Projeção Robinson**
-* **Projeção Equirectangular (Plate&nbsp;Carrée)**
-* **Projeção Lambert Azimuthal Equal Area (Polo&nbsp;Norte)**
+## Abrir o editor
 
-As imagens são criadas por um workflow do GitHub Actions e publicadas automaticamente em GitHub Pages.
+**https://cidadao24.github.io/Mapa-Delta/**
 
-Para ver o resultado, visite o endereço:
+O site é publicado automaticamente pelo GitHub Pages sempre que a branch `main` é atualizada.
 
-```
-https://cidadao24.github.io/Mapa-Delta/
-```
+## Tecnologias
 
-## Como funciona
-
-O script `scripts/build_maps.py` gera as três figuras a partir dos dados do Natural Earth (Admin 0 Countries, resolução 110m). A malha é construída subdividindo um icosaedro, rotacionando-o para que haja um pentágono sobre o Polo Norte e convertendo a malha para as projeções desejadas. Continentes aparecem em verde, oceanos em azul e as linhas da malha em vermelho.
-
-O workflow automatiza o processo de download dos dados do Natural Earth, instalação das dependências e criação das figuras. Sempre que ocorrer um *push* na branch `main`, uma nova versão das imagens é gerada e publicada em **GitHub Pages**.
+- HTML, CSS e JavaScript
+- D3.js e d3-geo-projection
+- TopoJSON, World Atlas e d3-geo-voronoi
 
 ## Licença
 
-Este projeto está licenciado sob a licença MIT. Consulte o arquivo `LICENSE` para mais detalhes.
+MIT
